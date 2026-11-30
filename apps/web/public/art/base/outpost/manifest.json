@@ -1,0 +1,41 @@
+{
+    "version":  1,
+    "kind":  "base",
+    "id":  "outpost",
+    "source":  "png",
+    "license":  "AI-generated (Gemini)",
+    "author":  "Gemini",
+    "origin":  "art-raw/04-bases-v2.png",
+    "sheet":  "sheet.png",
+    "view":  "side",
+    "frame":  {
+                  "w":  460,
+                  "h":  390
+              },
+    "columns":  2,
+    "body":  {
+                 "w":  278,
+                 "h":  278
+             },
+    "anchor":  {
+                   "x":  0.5,
+                   "y":  0.5474
+               },
+    "overhang":  74,
+    "animations":  {
+                       "idle":  {
+                                    "frames":  [
+                                                   0
+                                               ],
+                                    "fps":  1,
+                                    "loop":  true
+                                },
+                       "destroyed":  {
+                                         "frames":  [
+                                                        1
+                                                    ],
+                                         "fps":  1,
+                                         "loop":  false
+                                     }
+                   }
+}

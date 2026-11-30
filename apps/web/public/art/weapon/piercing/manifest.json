@@ -1,0 +1,45 @@
+{
+    "version":  1,
+    "kind":  "weapon",
+    "id":  "piercing",
+    "source":  "png",
+    "license":  "AI-generated (Gemini)",
+    "author":  "Gemini",
+    "origin":  "art-raw/03-weapons.png",
+    "sheet":  "sheet.png",
+    "view":  "side",
+    "frame":  {
+                  "w":  236,
+                  "h":  54
+              },
+    "columns":  1,
+    "grip":  {
+                 "x":  67,
+                 "y":  35
+             },
+    "muzzle":  {
+                   "x":  233,
+                   "y":  23
+               },
+    "bullet":  {
+                   "style":  "streak",
+                   "color":  "#b07cff"
+               },
+    "icon":  0,
+    "animations":  {
+                       "idle":  {
+                                    "frames":  [
+                                                   0
+                                               ],
+                                    "fps":  1,
+                                    "loop":  true
+                                },
+                       "fire":  {
+                                    "frames":  [
+                                                   0
+                                               ],
+                                    "fps":  1,
+                                    "loop":  false
+                                }
+                   }
+}

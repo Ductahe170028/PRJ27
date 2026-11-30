@@ -377,9 +377,59 @@ const baseBossBig: ShooterLevel = {
   win: { type: 'boss' },
 };
 
+/** Stage 5C: a level to LOOK at the "side" way of drawing (pictures that stand upright and are only flipped, like Enter the Gungeon) with the
+ * test packs made by apps/web/scripts/make-test-art-side.mjs: every ordinary kind of enemy, four walls, a base with a size of its own, a long
+ * survive. The playground adds a boss (&boss=crusher or &boss=gunner), a crowd (&stress=120), the hit shapes (&debug=hitbox) and a frail hero
+ * (&herohp=1). The look of the level is the side packs; the address can still swap any of them. */
+const artSideTest: ShooterLevel = {
+  kind: 'shooter-v1', title: 'Thử ảnh đứng thẳng', seed: 5301, width: 960, height: 540, theme,
+  player: { x: 416, y: 305, speed: 210, hp: 10 },
+  weapon: { cooldownMs: 250, bulletSpeed: 650, damage: 1, range: 550 },
+  obstacles: [
+    { x: 250, y: 190, width: 90, height: 56 }, { x: 710, y: 190, width: 90, height: 56 },
+    { x: 250, y: 420, width: 90, height: 56 }, { x: 710, y: 420, width: 90, height: 56 },
+  ],
+  spawnPoints: edgeSpawns,
+  waves: [
+    { atMs: 2000, type: 'runner', count: 3 },
+    { atMs: 5000, type: 'swarmer', count: 5 },
+    { atMs: 9000, type: 'spitter', count: 2 },
+    { atMs: 13000, type: 'brute', count: 1 },
+    { atMs: 18000, type: 'runner', count: 4 },
+    { atMs: 24000, type: 'swarmer', count: 6 },
+    { atMs: 30000, type: 'spitter', count: 2 },
+    { atMs: 36000, type: 'brute', count: 2 },
+    { atMs: 44000, type: 'runner', count: 5 },
+    { atMs: 54000, type: 'swarmer', count: 8 },
+  ],
+  base: { x: 480, y: 305, hp: 200, size: 72 },
+  look: { biome: 'test-side', hero: 'trooper-test', family: 'mutant-test', base: 'bunker-test', weapon: 'rifle-test' },
+  win: { type: 'survive', seconds: 120 },
+};
+
+/** Stage 5E: a level to try AIMING at enemies that stand up from their hit circle (pictures seen from the side), with the side test packs: the hero
+ * stands on the left, an empty field, one spawn point on the right 780 px away, a few enemies. The playground can say which kind comes alone
+ * (&aimtest=runner|brute|swarmer|spitter|crusher|gunner), show the hit shapes (&debug=hitbox, which also publishes where the enemies are) and turn the
+ * aim help off (&assist=off) to compare. */
+const artAimTest: ShooterLevel = {
+  kind: 'shooter-v1', title: 'Thử ngắm quái', seed: 5501, width: 960, height: 540, theme,
+  player: { x: 120, y: 305, speed: 210, hp: 10 },
+  weapon: { cooldownMs: 250, bulletSpeed: 650, damage: 1, range: 700 },
+  obstacles: [],
+  spawnPoints: [{ x: 900, y: 305 }],
+  waves: [
+    { atMs: 600, type: 'runner', count: 1 },
+    { atMs: 8000, type: 'brute', count: 1 },
+    { atMs: 20000, type: 'spitter', count: 1 },
+  ],
+  look: { biome: 'test-side', hero: 'trooper-test', family: 'mutant-test', base: 'bunker-test', weapon: 'rifle-test' },
+  win: { type: 'survive', seconds: 90 },
+};
+
 export const SHOOTER_LEVELS = {
   arena, pillars, wall, 'smoke-win': smokeWin, 'smoke-lose': smokeLose, 'shotgun-pit': shotgunPit, spitters, medic, 'boss-crusher': bossCrusher, 'boss-gunner': bossGunner,
   'base-siege': baseSiege, 'base-boss': baseBoss, 'base-fall': baseFall, 'art-showcase': artShowcase, 'art-test': artTest, arsenal, 'base-siege-big': baseSiegeBig, 'base-boss-big': baseBossBig,
+  'art-side-test': artSideTest, 'art-aim-test': artAimTest,
 } as const satisfies Record<string, ShooterLevel>;
 
 export type ShooterLevelName = keyof typeof SHOOTER_LEVELS;

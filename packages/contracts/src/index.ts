@@ -67,6 +67,10 @@ export const RuntimeInitSchema = z.object({
   art: ArtListSchema.optional(),
   /** How many packs the page wanted as PNG but could not fetch (they are drawn by code); it is only shown on the hidden HUD. */
   artFallbacks: z.number().int().min(0).max(12).optional(),
+  /** Only the developer playground sets it (&debug=hitbox): the game draws its hit shapes over the sprites. The real app never sends it. */
+  debug: z.literal('hitbox').optional(),
+  /** Only the developer playground sets it (&assist=off): the pointer is the aim exactly as before Stage 5E (to compare). */
+  assist: z.literal('off').optional(),
 }).strict();
 /** The same message with the art list left unchecked: the game iframe reads this one, then checks the art on its own, pack by pack,
  * so that a bad pack never stops a game from starting. */

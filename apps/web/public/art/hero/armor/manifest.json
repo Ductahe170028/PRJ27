@@ -1,0 +1,55 @@
+{
+    "version":  1,
+    "kind":  "hero",
+    "id":  "armor",
+    "source":  "png",
+    "license":  "AI-generated (Gemini)",
+    "author":  "Gemini",
+    "origin":  "art-raw/01-heroes.png",
+    "sheet":  "sheet.png",
+    "view":  "side",
+    "facing":  "right",
+    "frame":  {
+                  "w":  171,
+                  "h":  294
+              },
+    "columns":  1,
+    "body":  {
+                 "height":  288
+             },
+    "anchor":  {
+                   "x":  0.5,
+                   "y":  0.986
+               },
+    "hand":  {
+                 "x":  137,
+                 "y":  129
+             },
+    "fist":  {
+                 "x":  0,
+                 "y":  296,
+                 "w":  26,
+                 "h":  26
+             },
+    "rig":  {
+                "waist":  160,
+                "swing":  18,
+                "lift":  4
+            },
+    "animations":  {
+                       "idle":  {
+                                    "frames":  [
+                                                   0
+                                               ],
+                                    "fps":  1,
+                                    "loop":  true
+                                },
+                       "move":  {
+                                    "frames":  [
+                                                   0
+                                               ],
+                                    "fps":  1,
+                                    "loop":  true
+                                }
+                   }
+}

@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "kind": "hero",
+  "id": "walker-test",
+  "source": "png",
+  "license": "procedural",
+  "author": "",
+  "origin": "apps/web/scripts/make-test-art-side.mjs",
+  "sheet": "sheet.png",
+  "view": "side",
+  "frame": {
+    "w": 96,
+    "h": 128
+  },
+  "columns": 5,
+  "body": {
+    "height": 112
+  },
+  "anchor": {
+    "x": 0.5,
+    "y": 0.92
+  },
+  "facing": "right",
+  "hand": {
+    "x": 66,
+    "y": 62
+  },
+  "fist": {
+    "x": 0,
+    "y": 130,
+    "w": 24,
+    "h": 24
+  },
+  "animations": {
+    "idle": {
+      "frames": [
+        0
+      ],
+      "fps": 1,
+      "loop": true
+    },
+    "move": {
+      "frames": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "fps": 8,
+      "loop": true
+    }
+  }
+}

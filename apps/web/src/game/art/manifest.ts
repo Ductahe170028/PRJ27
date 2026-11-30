@@ -39,8 +39,10 @@ export function manifestFits(manifest: Manifest, sheetWidth: number, sheetHeight
   }
   if (manifest.tiles) {
     const offset = manifest.tiles.offset ?? { x: 0, y: 0 };
-    if (offset.x + manifest.tiles.count * 64 > sheetWidth || offset.y + 64 > sheetHeight) return false;
+    const size = manifest.tiles.size ?? 64;
+    if (offset.x + manifest.tiles.count * size > sheetWidth || offset.y + size > sheetHeight) return false;
   }
+  if (manifest.fist && (manifest.fist.x + manifest.fist.w > sheetWidth || manifest.fist.y + manifest.fist.h > sheetHeight)) return false;
   if (manifest.wall && (manifest.wall.x + manifest.wall.w > sheetWidth || manifest.wall.y + manifest.wall.h > sheetHeight)) return false;
   for (const prop of manifest.props ?? []) if (prop.x + prop.w > sheetWidth || prop.y + prop.h > sheetHeight) return false;
   return true;
@@ -49,6 +51,12 @@ export function manifestFits(manifest: Manifest, sheetWidth: number, sheetHeight
 /** How much to scale a sprite so that its body matches the game's hit shape: radius for a disk, width for a square. */
 export function bodyScale(body: Manifest['body'] | FamilyKind['body'], gameSize: number): number {
   if (!body) return 1;
-  if ('radius' in body) return gameSize / body.radius;
-  return gameSize / body.w; // a square: `gameSize` is then the game's side (the base's own size, `baseSizeOf`)
+  if ('radius' in body && body.radius !== undefined) return gameSize / body.radius;
+  if ('w' in body) return gameSize / body.w; // a square: `gameSize` is then the game's side (the base's own size, `baseSizeOf`)
+  return 1; // a pack seen from the side has only a height: it is scaled by render/side.ts sideScale
+}
+
+/** The visible height (px of the frame) of a sprite seen from the side, when its body says one. */
+export function bodyHeightOf(body: Manifest['body'] | FamilyKind['body']): number | undefined {
+  return body && 'height' in body ? body.height : undefined;
 }

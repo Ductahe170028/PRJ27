@@ -30,9 +30,50 @@ const AnimationSchema = z.object({
 }).strict();
 const AnimationsSchema = z.record(z.string().regex(/^[a-z]{2,12}$/), AnimationSchema);
 const PointSchema = z.object({ x: integer(0, 512), y: integer(0, 512) }).strict();
+/** Where a block of frames starts in a big sheet (a picture sheet can be much wider than one frame). */
+const OffsetSchema = z.object({ x: integer(0, 4096), y: integer(0, 4096) }).strict();
+/** How a pack is seen (Stage 5C): `topdown` (the default: the picture is turned to where the thing goes) or `side` (a 3/4 picture that
+ * stands upright and is only flipped left or right). */
+export const ART_VIEWS = ['topdown', 'side'] as const;
+export type ArtView = (typeof ART_VIEWS)[number];
+const ViewSchema = z.enum(ART_VIEWS);
+/** The way the picture looks in the file (a soldier that looks right, say); the game flips it when it has to look the other way. */
+const FacingSchema = z.enum(['right', 'left']);
+/** The ready-made movements a sprite can borrow (render/motion.ts MOTION_BY_KIND): the hero's, or one per kind of enemy. */
+export const MOTION_NAMES = ['hero', ...ENEMY_TYPE_NAMES] as const;
+/** Overrides of a sprite's automatic movement: which ready-made one to start from and how much (all optional). */
+export const MotionSchema = z.object({
+  name: z.enum(MOTION_NAMES).optional(),
+  /** How high it bobs when it walks, in game px (0 to 24). */
+  bob: z.number().min(0).max(24).optional(),
+  /** How far the body leans from step to step, in degrees (0 to 30). */
+  tilt: z.number().min(0).max(30).optional(),
+  /** How fast the steps come for the same speed (1 = as the ready-made one; 0.25 to 4). */
+  rate: z.number().min(0.25).max(4).optional(),
+}).strict();
+/** The "puppet legs" of a sprite that has one picture (Stage 5E): the game cuts the picture at the waist into an upper body and two legs and
+ * swings the legs when it walks. `false` turns it off for this sprite. All numbers are optional except the waist. */
+export const RigSchema = z.union([
+  z.literal(false),
+  z.object({
+    /** The y of the hip line, px of the frame. */
+    waist: integer(0, 1024),
+    /** The x of the line that divides the two legs, px of the frame (default: the middle). */
+    split: integer(0, 1024).optional(),
+    /** How far each leg swings, degrees (0 to 30; default 14). */
+    swing: z.number().min(0).max(30).optional(),
+    /** How high a foot is lifted, game px (0 to 10; default 3). */
+    lift: z.number().min(0).max(10).optional(),
+    /** How much the upper body bobs, game px (0 to 10; default from the table of movements). */
+    bob: z.number().min(0).max(10).optional(),
+  }).strict(),
+]);
+export type Rig = z.infer<typeof RigSchema>;
 const BodySchema = z.union([
-  z.object({ radius: z.number().positive().max(256) }).strict(),
+  // `radius` for a pack seen from above; `height` (px of the frame) too, for a pack seen from the side
+  z.object({ radius: z.number().positive().max(256), height: z.number().positive().max(1024).optional() }).strict(),
   z.object({ w: z.number().positive().max(512), h: z.number().positive().max(512) }).strict(),
+  z.object({ height: z.number().positive().max(1024) }).strict(),
 ]);
 const AnchorSchema = z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) }).strict();
 
@@ -40,12 +81,17 @@ const AnchorSchema = z.object({ x: z.number().min(0).max(1), y: z.number().min(0
 export const FamilyKindSchema = z.object({
   frame: FrameSizeSchema, columns: integer(1, 32),
   /** Where the block starts in the sheet (px from the top-left). */
-  offset: PointSchema.optional(),
-  body: z.object({ radius: z.number().positive().max(256) }).strict(),
+  offset: OffsetSchema.optional(),
+  /** `radius` (a pack seen from above) or `height`, the visible height in px of the frame (a pack seen from the side). */
+  body: z.object({ radius: z.number().positive().max(256).optional(), height: z.number().positive().max(1024).optional() }).strict(),
   anchor: AnchorSchema.optional(),
   animations: AnimationsSchema,
   /** Where the bullet leaves the sprite, in px of the frame (a shooting kind). */
   muzzle: PointSchema.optional(),
+  /** Which way this kind looks in the picture (a pack seen from the side: the game flips it to face where it goes). */
+  facing: FacingSchema.optional(),
+  motion: MotionSchema.optional(),
+  rig: RigSchema.optional(),
 }).strict();
 
 export const ManifestSchema = z.object({
@@ -61,8 +107,21 @@ export const ManifestSchema = z.object({
   animations: AnimationsSchema.optional(),
   body: BodySchema.optional(),
   anchor: AnchorSchema.optional(),
-  /** A base may stand out above its square by this many game px (a roof, an aerial). It is only to look at. */
-  overhang: integer(0, 24).optional(),
+  /** A base may stand out above its square by this many game px (a roof, an aerial). It is only to look at. Seen from the side it is in px
+   * of the frame, and at most 60% of the frame's height. */
+  overhang: integer(0, 512).optional(),
+  /** How the pack is seen (default `topdown`); a hero, a family, a base, a weapon, a pickup or a scenery. */
+  view: ViewSchema.optional(),
+  /** hero: which way the picture looks (default `right`). */
+  facing: FacingSchema.optional(),
+  motion: MotionSchema.optional(),
+  /** hero seen from the side: the hand that holds the gun, in px of the frame. */
+  hand: PointSchema.optional(),
+  /** hero seen from the side: a rectangle of the sheet (anywhere in it) with a gloved fist, drawn over the gun at its grip. */
+  fist: z.object({ x: integer(0, 4096), y: integer(0, 4096), w: integer(4, 128), h: integer(4, 128) }).strict().optional(),
+  rig: RigSchema.optional(),
+  /** weapon seen from the side: the point of the gun the hand holds, in px of the gun's frame. */
+  grip: PointSchema.optional(),
   /** family: the six kinds of enemy of the engine, each with its block of frames. */
   kinds: z.partialRecord(z.enum(ENEMY_TYPE_NAMES), FamilyKindSchema).optional(),
   /** weapon: where the barrel ends (px of the frame, the gun points to +x) and what its bullet looks like. */
@@ -71,9 +130,11 @@ export const ManifestSchema = z.object({
   /** weapon: the frame (by index) shown as the weapon's icon on the weapon bar; absent = the first frame of `idle`. */
   icon: integer(0, 255).optional(),
   /** biome: ground tiles of 64x64 (`count` variants in a row, starting at `offset`), a wall texture that tiles, small props, the air. */
-  tiles: z.object({ count: integer(1, 16), offset: PointSchema.optional() }).strict().optional(),
+  tiles: z.object({ count: integer(1, 16), offset: OffsetSchema.optional(), size: integer(32, 256).optional() }).strict().optional(),
   wall: z.object({ x: integer(0, 4096), y: integer(0, 4096), w: integer(8, 256), h: integer(8, 256) }).strict().optional(),
-  props: z.array(z.object({ x: integer(0, 4096), y: integer(0, 4096), w: integer(4, 128), h: integer(4, 128) }).strict()).max(16).optional(),
+  // `anchorY` (seen from the side): where the foot of the prop is, 0 = top and 1 = bottom of its rectangle (default 0.5); it is drawn behind
+  // or in front of the hero by that foot
+  props: z.array(z.object({ x: integer(0, 4096), y: integer(0, 4096), w: integer(4, 128), h: integer(4, 128), anchorY: z.number().min(0).max(1).optional() }).strict()).max(16).optional(),
   ambient: z.enum(['none', 'snow', 'dust', 'fireflies', 'sparks']).optional(),
 }).strict().superRefine((manifest, ctx) => {
   const issue = (path: string, message: string) => ctx.addIssue({ code: 'custom', path: [path], message });
@@ -82,9 +143,39 @@ export const ManifestSchema = z.object({
   if (animated && (manifest.frame === undefined || manifest.columns === undefined || manifest.animations === undefined)) {
     issue('frame', 'Thiếu "frame", "columns" hoặc "animations".');
   }
-  if (manifest.kind === 'hero' && !(manifest.body && 'radius' in manifest.body)) issue('body', 'Nhân vật cần body.radius.');
+  const side = manifest.view === 'side';
+  if (manifest.kind === 'hero' && !side && !(manifest.body && 'radius' in manifest.body)) issue('body', 'Nhân vật cần body.radius.');
+  if (manifest.kind === 'hero' && side && !(manifest.body && 'height' in manifest.body)) issue('body', 'Nhân vật kiểu side cần body.height.');
   if (manifest.kind === 'base' && !(manifest.body && 'w' in manifest.body)) issue('body', 'Căn cứ cần body.w và body.h.');
   if (manifest.kind === 'family' && (manifest.kinds === undefined || Object.keys(manifest.kinds).length === 0)) issue('kinds', 'Họ quái cần "kinds".');
+  for (const [type, entry] of Object.entries(manifest.kinds ?? {})) {
+    if (side && entry.body.height === undefined) issue(`kinds.${type}`, 'Quái kiểu side cần body.height.');
+    if (!side && entry.body.radius === undefined) issue(`kinds.${type}`, 'Quái cần body.radius.');
+  }
+  if (manifest.kind === 'weapon' && side && manifest.grip === undefined) issue('grip', 'Súng kiểu side cần "grip".');
+  if (manifest.fist !== undefined && manifest.kind !== 'hero') issue('fist', '"fist" chỉ dành cho nhân vật.');
+  // the puppet legs: the waist and the split lie inside the frame (the hero's, or each kind's own)
+  const rigIssue = (rig: Rig | undefined, frame: { w: number; h: number } | undefined, label: string) => {
+    if (!rig || !frame) return;
+    if (rig.waist <= 0 || rig.waist >= frame.h) issue(label, 'rig.waist phải nằm trong khung.');
+    if (rig.split !== undefined && (rig.split <= 0 || rig.split >= frame.w)) issue(label, 'rig.split phải nằm trong khung.');
+  };
+  if (manifest.rig !== undefined && manifest.kind !== 'hero') issue('rig', '"rig" của gói chỉ dành cho nhân vật (họ quái khai rig trong từng loại).');
+  rigIssue(manifest.rig, manifest.frame, 'rig');
+  for (const [type, entry] of Object.entries(manifest.kinds ?? {})) rigIssue(entry.rig, entry.frame, `kinds.${type}`);
+  if (manifest.view !== undefined && manifest.kind === 'fx') issue('view', 'Gói hiệu ứng không có "view".');
+  // A base seen from above stands out by at most 24 game px; seen from the side its roof may rise to 60% of the frame, and the square it
+  // stands on lies inside the frame.
+  if (manifest.kind === 'base' && manifest.overhang !== undefined) {
+    if (!side && manifest.overhang > 24) issue('overhang', 'overhang tối đa 24.');
+    if (side && manifest.frame && manifest.overhang > Math.floor(manifest.frame.h * 0.6)) issue('overhang', 'overhang tối đa 60% chiều cao khung.');
+  }
+  if (manifest.kind === 'base' && side && manifest.frame && manifest.body && 'w' in manifest.body) {
+    const centre = (manifest.anchor?.y ?? 0.5) * manifest.frame.h;
+    const top = centre - manifest.body.h / 2;
+    if (top < 0 || centre + manifest.body.h / 2 > manifest.frame.h) issue('body', 'Hình vuông của căn cứ phải nằm trong khung.');
+    else if (top > manifest.frame.h * 0.6) issue('anchor', 'Phần nhô lên trên hình vuông tối đa 60% chiều cao khung.');
+  }
   if (manifest.kind === 'weapon' && (manifest.muzzle === undefined || manifest.bullet === undefined)) issue('muzzle', 'Súng cần "muzzle" và "bullet".');
   if (manifest.kind === 'biome' && (manifest.tiles === undefined || manifest.wall === undefined)) issue('tiles', 'Phong cảnh cần "tiles" và "wall".');
   // Every animation must use frames that exist in its grid, and only the names the kind knows.
@@ -100,6 +191,7 @@ export const ManifestSchema = z.object({
 });
 
 export type Manifest = z.infer<typeof ManifestSchema>;
+export type MotionOverride = z.infer<typeof MotionSchema>;
 export type FamilyKind = z.infer<typeof FamilyKindSchema>;
 export type AnimationSpec = z.infer<typeof AnimationSchema>;
 

@@ -18,7 +18,7 @@ async function knownPacks(): Promise<KnownIds> {
 
 /** Developer page for the hand-made shooter levels: /?shooter=<name>. It calls
  * no API and needs no backend. The main UI does not link here. The address can also change how the level looks and what is in it:
- * &biome=ice-base&hero=armor&family=robot&base=outpost&weapon=shotgun, &boss=crusher|gunner, &stress=120, &loadout=single, &basehp=5 (an id or value it does not know is ignored). */
+ * &biome=ice-base&hero=armor&family=robot&base=outpost&weapon=shotgun, &boss=crusher|gunner, &stress=120, &loadout=single, &basehp=5, &herohp=1, &waves=boss, &aimtest=runner, &assist=off, &debug=hitbox (an id or value it does not know is ignored). */
 export function ShooterPlayground({ name }: { name: string }) {
   const base = shooterLevel(name);
   const params = useMemo(() => new URLSearchParams(window.location.search), []);
@@ -36,7 +36,10 @@ export function ShooterPlayground({ name }: { name: string }) {
   const onStarted = useCallback(() => setPhase('playing'), []);
   const onError = useCallback((text: string) => { setPhase('error'); setMessage(text); }, []);
   const info = useMemo(() => (level ? levelInfo(level) : undefined), [level]);
-  const source = useMemo(() => (level ? { id: `shooter-${name}-${params.toString()}`, title: level.title, game: level } : undefined), [level, name, params]);
+  // &debug=hitbox draws the hit shapes over the sprites (only this developer page can ask for it; the real app never does)
+  const debug = params.get('debug') === 'hitbox' ? 'hitbox' as const : undefined;
+  const assist = params.get('assist') === 'off' ? 'off' as const : undefined; // &assist=off: the pointer is the aim, as before Stage 5E
+  const source = useMemo(() => (level ? { id: `shooter-${name}-${params.toString()}`, title: level.title, game: level, debug, assist } : undefined), [level, name, params, debug, assist]);
 
   return <main className="shooter-playground">
     <header>

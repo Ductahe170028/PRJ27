@@ -14,14 +14,20 @@ async function open(page: Page, query: string) {
   return { frame, hud, errors, result: frame.locator('#game-result') };
 }
 
+/** The list of PNG packs fails to load, so every pack of the game is the one drawn by code (the real pictures are not used). */
+async function blockPngPacks(page: Page) {
+  await page.route('**/art/index.json', (route) => route.fulfill({ status: 500, body: 'down' }));
+}
+
 test('art-showcase: the hidden HUD tells how the level looks, and the game runs with the packs drawn by code', async ({ page }) => {
+  await blockPngPacks(page); // the real pictures (Stage 5D) are left out here: this test is about the packs drawn by code
   const { hud, errors } = await open(page, 'art-showcase');
   await expect(hud).toHaveAttribute('data-look', 'biome:military-base;hero:scout;family:bug;base:bunker;weapon:pistol');
   await expect(hud).toHaveAttribute('data-art-fallbacks', '0');
   await expect(hud).toHaveAttribute('data-art-sources', /biome\/military-base:procedural;hero\/scout:procedural/);
   await expect(hud).toContainText('Giữ căn cứ');
   await expect(hud).toHaveAttribute('data-base-hp', /^\d+$/);
-  expect(errors).toEqual([]);
+  expect(errors.filter((message) => !message.includes('status of 500'))).toEqual([]); // (the 500 is the list we blocked on purpose)
 });
 
 test('the address changes how the level looks: biome, hero, family, base and weapon; a strange value is ignored', async ({ page }) => {
@@ -88,6 +94,7 @@ test('the positions published on the hidden HUD are the real ones, not the smoot
 });
 
 test('the hero and the base are really drawn where the game says they are (pixels, not only attributes)', async ({ page }) => {
+  await blockPngPacks(page);
   const { frame, hud } = await open(page, 'art-showcase');
   const canvas = frame.locator('canvas');
   await page.waitForTimeout(600);

@@ -1,0 +1,41 @@
+{
+    "version":  1,
+    "kind":  "base",
+    "id":  "bunker",
+    "source":  "png",
+    "license":  "AI-generated (Gemini)",
+    "author":  "Gemini",
+    "origin":  "art-raw/04-bases-v2.png",
+    "sheet":  "sheet.png",
+    "view":  "side",
+    "frame":  {
+                  "w":  468,
+                  "h":  374
+              },
+    "columns":  2,
+    "body":  {
+                 "w":  300,
+                 "h":  300
+             },
+    "anchor":  {
+                   "x":  0.5,
+                   "y":  0.4586
+               },
+    "overhang":  21,
+    "animations":  {
+                       "idle":  {
+                                    "frames":  [
+                                                   0
+                                               ],
+                                    "fps":  1,
+                                    "loop":  true
+                                },
+                       "destroyed":  {
+                                         "frames":  [
+                                                        1
+                                                    ],
+                                         "fps":  1,
+                                         "loop":  false
+                                     }
+                   }
+}

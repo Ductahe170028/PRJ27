@@ -13,6 +13,8 @@ export function hash32(a: number, b = 0, c = 0): number {
 export const unit = (a: number, b = 0, c = 0) => hash32(a, b, c) / 4_294_967_296;
 
 export const TILE = 64;
+/** The side of a square ground tile of a pack: its own `tiles.size`, or 64. */
+export const tileSizeOf = (biome: { tiles?: { size?: number | undefined } | undefined }): number => biome.tiles?.size ?? TILE;
 /** Which variant of the ground tile covers the cell (col, row): the same for the same seed. */
 export const tileVariant = (seed: number, col: number, row: number, count: number) => hash32(seed, col, row) % Math.max(1, count);
 

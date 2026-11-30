@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "kind": "biome",
+  "id": "test-side",
+  "source": "png",
+  "license": "procedural",
+  "author": "",
+  "origin": "apps/web/scripts/make-test-art-side.mjs",
+  "sheet": "sheet.png",
+  "view": "side",
+  "tiles": {
+    "count": 2,
+    "size": 64,
+    "offset": {
+      "x": 0,
+      "y": 0
+    }
+  },
+  "wall": {
+    "x": 0,
+    "y": 64,
+    "w": 64,
+    "h": 64
+  },
+  "props": [
+    {
+      "x": 0,
+      "y": 128,
+      "w": 48,
+      "h": 80,
+      "anchorY": 0.95
+    },
+    {
+      "x": 64,
+      "y": 128,
+      "w": 36,
+      "h": 26,
+      "anchorY": 0.85
+    },
+    {
+      "x": 112,
+      "y": 128,
+      "w": 34,
+      "h": 34,
+      "anchorY": 0.9
+    }
+  ],
+  "ambient": "dust"
+}

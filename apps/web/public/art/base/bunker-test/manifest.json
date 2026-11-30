@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "kind": "base",
+  "id": "bunker-test",
+  "source": "png",
+  "license": "procedural",
+  "author": "",
+  "origin": "apps/web/scripts/make-test-art-side.mjs",
+  "sheet": "sheet.png",
+  "view": "side",
+  "frame": {
+    "w": 240,
+    "h": 240
+  },
+  "columns": 2,
+  "body": {
+    "w": 160,
+    "h": 160
+  },
+  "anchor": {
+    "x": 0.5,
+    "y": 0.65
+  },
+  "overhang": 56,
+  "animations": {
+    "idle": {
+      "frames": [
+        0
+      ],
+      "fps": 1,
+      "loop": true
+    },
+    "destroyed": {
+      "frames": [
+        1
+      ],
+      "fps": 1,
+      "loop": false
+    }
+  }
+}

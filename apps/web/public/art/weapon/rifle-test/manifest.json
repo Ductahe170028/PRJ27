@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "kind": "weapon",
+  "id": "rifle-test",
+  "source": "png",
+  "license": "procedural",
+  "author": "",
+  "origin": "apps/web/scripts/make-test-art-side.mjs",
+  "sheet": "sheet.png",
+  "view": "side",
+  "frame": {
+    "w": 96,
+    "h": 48
+  },
+  "columns": 1,
+  "animations": {
+    "idle": {
+      "frames": [
+        0
+      ],
+      "fps": 1,
+      "loop": true
+    },
+    "fire": {
+      "frames": [
+        0
+      ],
+      "fps": 1,
+      "loop": false
+    }
+  },
+  "grip": {
+    "x": 24,
+    "y": 30
+  },
+  "muzzle": {
+    "x": 94,
+    "y": 22
+  },
+  "bullet": {
+    "style": "dot",
+    "color": "#ffd24a"
+  },
+  "icon": 0
+}

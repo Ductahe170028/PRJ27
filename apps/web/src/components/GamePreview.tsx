@@ -7,7 +7,13 @@ import { createPreviewDocument } from '../lib/preview-document';
 import { randomUuid } from '../lib/uuid';
 
 /** What the preview needs of a game: an id to key the session, a title for the frame, and the game data. */
-export interface GameSource { id: string; title: string; game: RuntimeGame }
+export interface GameSource {
+  id: string; title: string; game: RuntimeGame;
+  /** Only the developer playground sets it (&debug=hitbox): the game draws its hit shapes over the sprites. */
+  debug?: 'hitbox' | undefined;
+  /** Only the developer playground sets it (&assist=off). */
+  assist?: 'off' | undefined;
+}
 
 interface GamePreviewProps {
   source: GameSource;
@@ -23,8 +29,8 @@ export function GamePreview({ source, onStarted, onError }: GamePreviewProps) {
   // prompt box, a state change) hands over a new `source` object or new callbacks; that
   // must never restart the session: the iframe would not send `ready`/`started` again,
   // and the 15 second timer would report a game that is running as not started.
-  const latest = useRef({ game: source.game, onStarted, onError });
-  latest.current = { game: source.game, onStarted, onError };
+  const latest = useRef({ game: source.game, debug: source.debug, assist: source.assist, onStarted, onError });
+  latest.current = { game: source.game, debug: source.debug, assist: source.assist, onStarted, onError };
 
   // One preview session = one effect run: it depends on the session identity only.
   useEffect(() => {
@@ -52,6 +58,8 @@ export function GamePreview({ source, onStarted, onError }: GamePreviewProps) {
             frame.current?.contentWindow?.postMessage({
               channel: 'game-creator', type: 'runtime:init', sessionId, game,
               ...(art.art.length > 0 ? { art: art.art } : {}), ...(art.fallbacks > 0 ? { artFallbacks: art.fallbacks } : {}),
+              ...(latest.current.debug ? { debug: latest.current.debug } : {}),
+              ...(latest.current.assist ? { assist: latest.current.assist } : {}),
             }, '*');
           })();
           break;

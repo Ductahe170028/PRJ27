@@ -2,5 +2,85 @@
   {
     "kind": "hero",
     "id": "grunt-test"
+  },
+  {
+    "kind": "hero",
+    "id": "trooper-test"
+  },
+  {
+    "kind": "family",
+    "id": "mutant-test"
+  },
+  {
+    "kind": "base",
+    "id": "bunker-test"
+  },
+  {
+    "kind": "weapon",
+    "id": "rifle-test"
+  },
+  {
+    "kind": "biome",
+    "id": "test-side"
+  },
+  {
+    "kind": "hero",
+    "id": "scout"
+  },
+  {
+    "kind": "hero",
+    "id": "armor"
+  },
+  {
+    "kind": "hero",
+    "id": "trooper"
+  },
+  {
+    "kind": "family",
+    "id": "mutant"
+  },
+  {
+    "kind": "base",
+    "id": "bunker"
+  },
+  {
+    "kind": "base",
+    "id": "outpost"
+  },
+  {
+    "kind": "weapon",
+    "id": "pistol"
+  },
+  {
+    "kind": "weapon",
+    "id": "shotgun"
+  },
+  {
+    "kind": "weapon",
+    "id": "piercing"
+  },
+  {
+    "kind": "weapon",
+    "id": "rapid"
+  },
+  {
+    "kind": "weapon",
+    "id": "heavy"
+  },
+  {
+    "kind": "pickup",
+    "id": "health"
+  },
+  {
+    "kind": "biome",
+    "id": "dark-forest"
+  },
+  {
+    "kind": "biome",
+    "id": "desert-ruins"
+  },
+  {
+    "kind": "hero",
+    "id": "walker-test"
   }
 ]

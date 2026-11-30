@@ -37,3 +37,21 @@ export function fallbackFor(name: string): { use?: string; effect?: 'flash' | 's
 
 /** A white flash after a hit, as an alpha 1 -> 0 over `ms` (held in 0..1). */
 export const flashAlpha = (sinceHitMs: number, ms = 80) => clamp01(1 - sinceHitMs / ms);
+
+/** Whether an animation of a pack seen from the side has pictures of its own, that the game should show instead of making the movement itself:
+ * it has several frames, or its one frame is none of the frames the `others` (usually `idle` and `move`) show. A picture of a soldier that is
+ * the same for `die` and `idle` is NOT its own: the game makes the soldier fall. */
+export function hasOwnFrames(spec: AnimationSpec | undefined, others: ReadonlyArray<AnimationSpec | undefined>): boolean {
+  if (!spec) return false;
+  if (spec.frames.length > 1) return true;
+  const shown = new Set(others.flatMap((other) => other?.frames ?? []));
+  return !shown.has(spec.frames[0]!);
+}
+
+/** The frame of a walking animation by the DISTANCE walked: `phase` counts steps (one per foot), so a cycle of n frames is two steps long. The
+ * feet follow the ground (never the clock), and a thing that stands still keeps its phase (the caller then shows `idle`). */
+export function frameByPhase(animation: AnimationSpec, phase: number): number {
+  const n = animation.frames.length;
+  const slot = Math.floor((phase / 2) * n) % n;
+  return animation.frames[(slot + n) % n]!;
+}

@@ -1,0 +1,32 @@
+{
+    "version":  1,
+    "kind":  "pickup",
+    "id":  "health",
+    "source":  "png",
+    "license":  "AI-generated (Gemini)",
+    "author":  "Gemini",
+    "origin":  "art-raw/03-weapons.png",
+    "sheet":  "sheet.png",
+    "view":  "side",
+    "frame":  {
+                  "w":  100,
+                  "h":  85
+              },
+    "columns":  1,
+    "body":  {
+                 "radius":  48
+             },
+    "anchor":  {
+                   "x":  0.5,
+                   "y":  0.941
+               },
+    "animations":  {
+                       "idle":  {
+                                    "frames":  [
+                                                   0
+                                               ],
+                                    "fps":  1,
+                                    "loop":  true
+                                }
+                   }
+}

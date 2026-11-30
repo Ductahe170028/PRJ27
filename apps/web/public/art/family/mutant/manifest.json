@@ -1,0 +1,273 @@
+{
+    "version":  1,
+    "kind":  "family",
+    "id":  "mutant",
+    "source":  "png",
+    "license":  "AI-generated (Gemini)",
+    "author":  "Gemini",
+    "origin":  "art-raw/02-mutant-family.png",
+    "sheet":  "sheet.png",
+    "view":  "side",
+    "kinds":  {
+                  "runner":  {
+                                 "frame":  {
+                                               "w":  163,
+                                               "h":  175
+                                           },
+                                 "columns":  1,
+                                 "offset":  {
+                                                "x":  0,
+                                                "y":  695
+                                            },
+                                 "body":  {
+                                              "height":  169
+                                          },
+                                 "anchor":  {
+                                                "x":  0.5,
+                                                "y":  0.983
+                                            },
+                                 "facing":  "right",
+                                 "animations":  {
+                                                    "idle":  {
+                                                                 "frames":  [
+                                                                                0
+                                                                            ],
+                                                                 "fps":  1,
+                                                                 "loop":  true
+                                                             },
+                                                    "move":  {
+                                                                 "frames":  [
+                                                                                0
+                                                                            ],
+                                                                 "fps":  1,
+                                                                 "loop":  true
+                                                             },
+                                                    "attack":  {
+                                                                   "frames":  [
+                                                                                  0
+                                                                              ],
+                                                                   "fps":  1,
+                                                                   "loop":  false
+                                                               }
+                                                }
+                             },
+                  "brute":  {
+                                "frame":  {
+                                              "w":  275,
+                                              "h":  285
+                                          },
+                                "columns":  1,
+                                "offset":  {
+                                               "x":  0,
+                                               "y":  410
+                                           },
+                                "body":  {
+                                             "height":  279
+                                         },
+                                "anchor":  {
+                                               "x":  0.5,
+                                               "y":  0.989
+                                           },
+                                "facing":  "right",
+                                "animations":  {
+                                                   "idle":  {
+                                                                "frames":  [
+                                                                               0
+                                                                           ],
+                                                                "fps":  1,
+                                                                "loop":  true
+                                                            },
+                                                   "move":  {
+                                                                "frames":  [
+                                                                               0
+                                                                           ],
+                                                                "fps":  1,
+                                                                "loop":  true
+                                                            },
+                                                   "attack":  {
+                                                                  "frames":  [
+                                                                                 0
+                                                                             ],
+                                                                  "fps":  1,
+                                                                  "loop":  false
+                                                              }
+                                               }
+                            },
+                  "swarmer":  {
+                                  "frame":  {
+                                                "w":  168,
+                                                "h":  118
+                                            },
+                                  "columns":  1,
+                                  "offset":  {
+                                                 "x":  492,
+                                                 "y":  606
+                                             },
+                                  "body":  {
+                                               "height":  112
+                                           },
+                                  "anchor":  {
+                                                 "x":  0.5,
+                                                 "y":  0.975
+                                             },
+                                  "facing":  "right",
+                                  "animations":  {
+                                                     "idle":  {
+                                                                  "frames":  [
+                                                                                 0
+                                                                             ],
+                                                                  "fps":  1,
+                                                                  "loop":  true
+                                                              },
+                                                     "move":  {
+                                                                  "frames":  [
+                                                                                 0
+                                                                             ],
+                                                                  "fps":  1,
+                                                                  "loop":  true
+                                                              },
+                                                     "attack":  {
+                                                                    "frames":  [
+                                                                                   0
+                                                                               ],
+                                                                    "fps":  1,
+                                                                    "loop":  false
+                                                                }
+                                                 }
+                              },
+                  "spitter":  {
+                                  "frame":  {
+                                                "w":  213,
+                                                "h":  190
+                                            },
+                                  "columns":  1,
+                                  "offset":  {
+                                                 "x":  492,
+                                                 "y":  416
+                                             },
+                                  "body":  {
+                                               "height":  184
+                                           },
+                                  "anchor":  {
+                                                 "x":  0.5,
+                                                 "y":  0.984
+                                             },
+                                  "facing":  "right",
+                                  "animations":  {
+                                                     "idle":  {
+                                                                  "frames":  [
+                                                                                 0
+                                                                             ],
+                                                                  "fps":  1,
+                                                                  "loop":  true
+                                                              },
+                                                     "move":  {
+                                                                  "frames":  [
+                                                                                 0
+                                                                             ],
+                                                                  "fps":  1,
+                                                                  "loop":  true
+                                                              },
+                                                     "attack":  {
+                                                                    "frames":  [
+                                                                                   0
+                                                                               ],
+                                                                    "fps":  1,
+                                                                    "loop":  false
+                                                                }
+                                                 },
+                                  "muzzle":  {
+                                                 "x":  121,
+                                                 "y":  29
+                                             }
+                              },
+                  "crusher":  {
+                                  "frame":  {
+                                                "w":  492,
+                                                "h":  410
+                                            },
+                                  "columns":  1,
+                                  "offset":  {
+                                                 "x":  0,
+                                                 "y":  0
+                                             },
+                                  "body":  {
+                                               "height":  404
+                                           },
+                                  "anchor":  {
+                                                 "x":  0.5,
+                                                 "y":  0.993
+                                             },
+                                  "facing":  "right",
+                                  "animations":  {
+                                                     "idle":  {
+                                                                  "frames":  [
+                                                                                 0
+                                                                             ],
+                                                                  "fps":  1,
+                                                                  "loop":  true
+                                                              },
+                                                     "move":  {
+                                                                  "frames":  [
+                                                                                 0
+                                                                             ],
+                                                                  "fps":  1,
+                                                                  "loop":  true
+                                                              },
+                                                     "attack":  {
+                                                                    "frames":  [
+                                                                                   0
+                                                                               ],
+                                                                    "fps":  1,
+                                                                    "loop":  false
+                                                                }
+                                                 }
+                              },
+                  "gunner":  {
+                                 "frame":  {
+                                               "w":  474,
+                                               "h":  416
+                                           },
+                                 "columns":  1,
+                                 "offset":  {
+                                                "x":  492,
+                                                "y":  0
+                                            },
+                                 "body":  {
+                                              "height":  410
+                                          },
+                                 "anchor":  {
+                                                "x":  0.5,
+                                                "y":  0.993
+                                            },
+                                 "facing":  "right",
+                                 "animations":  {
+                                                    "idle":  {
+                                                                 "frames":  [
+                                                                                0
+                                                                            ],
+                                                                 "fps":  1,
+                                                                 "loop":  true
+                                                             },
+                                                    "move":  {
+                                                                 "frames":  [
+                                                                                0
+                                                                            ],
+                                                                 "fps":  1,
+                                                                 "loop":  true
+                                                             },
+                                                    "attack":  {
+                                                                   "frames":  [
+                                                                                  0
+                                                                              ],
+                                                                   "fps":  1,
+                                                                   "loop":  false
+                                                               }
+                                                },
+                                 "muzzle":  {
+                                                "x":  465,
+                                                "y":  100
+                                            }
+                             }
+              }
+}

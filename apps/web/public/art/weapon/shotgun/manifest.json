@@ -1,0 +1,45 @@
+{
+    "version":  1,
+    "kind":  "weapon",
+    "id":  "shotgun",
+    "source":  "png",
+    "license":  "AI-generated (Gemini)",
+    "author":  "Gemini",
+    "origin":  "art-raw/03-weapons.png",
+    "sheet":  "sheet.png",
+    "view":  "side",
+    "frame":  {
+                  "w":  195,
+                  "h":  45
+              },
+    "columns":  1,
+    "grip":  {
+                 "x":  66,
+                 "y":  22
+             },
+    "muzzle":  {
+                   "x":  192,
+                   "y":  10
+               },
+    "bullet":  {
+                   "style":  "dot",
+                   "color":  "#ffb347"
+               },
+    "icon":  0,
+    "animations":  {
+                       "idle":  {
+                                    "frames":  [
+                                                   0
+                                               ],
+                                    "fps":  1,
+                                    "loop":  true
+                                },
+                       "fire":  {
+                                    "frames":  [
+                                                   0
+                                               ],
+                                    "fps":  1,
+                                    "loop":  false
+                                }
+                   }
+}

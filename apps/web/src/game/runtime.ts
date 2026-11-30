@@ -34,6 +34,8 @@ window.addEventListener('message', (event: MessageEvent<unknown>) => {
   initialized = true;
   window.clearInterval(readyTimer);
   const level = result.data.game;
+  const debug = result.data.debug;
+  const assist = result.data.assist;
   const look = effectiveLook(level);
   const started = () => {
     const status = document.getElementById('runtime-status');
@@ -60,7 +62,7 @@ window.addEventListener('message', (event: MessageEvent<unknown>) => {
       audio: { noAudio: true },
       scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
       physics: { default: 'arcade', arcade: { gravity: { x: 0, y: 0 }, debug: false } },
-      scene: [new ShooterScene(level, art, look, started)],
+      scene: [new ShooterScene(level, art, look, started, debug, assist)],
       callbacks: {
         postBoot: (instance) => {
           instance.canvas.tabIndex = 0;

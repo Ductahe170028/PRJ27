@@ -4,8 +4,13 @@ import { sourcesText, type LoadedArt } from './art/loader';
 import { hudLine, loseReason, slotForKey, weaponName, wheelStep, wrapSlot } from '../lib/shooter-text';
 import { alphaOf } from './render/interpolate';
 import { lookText } from './render/look';
-import { WorldRenderer } from './render/world';
+import { WorldRenderer, sideViews } from './render/world';
 import { createBanner, createBaseUi, createBossUi, createHud, createWeaponBar } from './shooter-ui';
+
+/** `hero:side;family:topdown;...`, for `data-views` on the hidden HUD: which of the packs are drawn from the side. */
+function viewsText(views: ReturnType<typeof sideViews>): string {
+  return (['hero', 'family', 'base', 'weapon', 'biome', 'pickup'] as const).map((part) => `${part}:${views[part] ? 'side' : 'topdown'}`).join(';');
+}
 
 /** The boss's numbers for the hidden #game-hud (data-boss-*), empty strings when there is no boss on the field. */
 function bossValues(state: ShooterState) {
@@ -64,6 +69,7 @@ export class ShooterScene extends Phaser.Scene {
   /** Real time since the game ended, while the world is still being drawn (the base falls, the hero drops) before the result is shown. */
   private endingMs = 0;
   private ending = false;
+  private viewsText = '';
   private lastHud = '';
   private lastPublished = '';
   /** How long the last frames of update() took, in ms: a rolling mean over 120 frames, shown on the hidden HUD (for performance checks). */
@@ -72,6 +78,10 @@ export class ShooterScene extends Phaser.Scene {
 
   constructor(
     private readonly level: ShooterLevel, private readonly art: LoadedArt, private readonly look: Look, private readonly onStarted: () => void,
+    /** The developer playground's &debug=hitbox (the hit shapes are drawn over the sprites); the real app never sets it. */
+    private readonly debug?: 'hitbox',
+    /** The developer playground's &assist=off: the pointer is the aim exactly as before Stage 5E (no lift, no lock on an enemy). */
+    private readonly assist?: 'off',
   ) { super('shooter'); }
 
   create() {
@@ -79,8 +89,17 @@ export class ShooterScene extends Phaser.Scene {
     this.state = createSim(level);
     this.accumulator = 0; this.mouseDown = false; this.pointerSeen = false; this.finished = false; this.ending = false; this.endingMs = 0; this.pendingSlot = undefined; this.wheelStored = 0; this.lastHud = ''; this.lastPublished = ''; this.bannerMs = 0;
     this.cameras.main.setBackgroundColor(level.theme.background);
+    this.viewsText = viewsText(sideViews(this.art, this.look, level.arsenal?.map((entry) => entry.id)));
+    if (this.viewsText.includes(':side')) {
+      // detailed art seen from the side must not be drawn as hard pixels: sprites move by fractions of a pixel (no rounding), the shrinking
+      // of a picture is done with a good filter, and the browser smooths the canvas when it scales it to the window
+      this.cameras.main.setRoundPixels(false);
+      const context = (this.game.renderer as Phaser.Renderer.Canvas.CanvasRenderer).gameContext;
+      if (context) context.imageSmoothingQuality = 'high';
+      this.game.canvas.style.imageRendering = 'auto';
+    }
 
-    this.world = new WorldRenderer(this, level, this.art, { look: this.look });
+    this.world = new WorldRenderer(this, level, this.art, { look: this.look, debug: this.debug, assist: this.assist });
     this.world.tick(this.state);
     this.hud = createHud(this, level);
     // The goal, for the first 3 seconds of every game (and again after R). The game runs underneath.
@@ -160,12 +179,14 @@ export class ShooterScene extends Phaser.Scene {
       Number(Boolean(arrow?.isDown) || Boolean(letter?.isDown));
     const pointer = this.input.activePointer;
     const { player } = this.state;
+    // seen from the side the pointer is over a BODY, not over the hit circle at the feet: the world turns it into the ground point to aim at
+    const aimed = this.pointerSeen ? this.world.aimAt(pointer.worldX, pointer.worldY, this.state) : undefined;
     return {
       moveX: (held(cursors?.right, keys?.d) - held(cursors?.left, keys?.a)) as -1 | 0 | 1,
       moveY: (held(cursors?.down, keys?.s) - held(cursors?.up, keys?.w)) as -1 | 0 | 1,
       // Until the mouse has moved over the game, aim to the right of the player.
-      aimX: this.pointerSeen ? pointer.worldX : player.x + 100,
-      aimY: this.pointerSeen ? pointer.worldY : player.y,
+      aimX: this.pointerSeen ? (aimed?.x ?? pointer.worldX) : player.x + 100,
+      aimY: this.pointerSeen ? (aimed?.y ?? pointer.worldY) : player.y,
       fire: this.mouseDown,
     };
   }
@@ -195,7 +216,14 @@ export class ShooterScene extends Phaser.Scene {
       pickups: String(state.pickups.length), pickupAt: state.pickups.map(at).join(';'),
       ...bossValues(state),
       // how the level looks and where each pack came from (the art, not the rules)
-      look: lookText(this.look), artFallbacks: String(this.art.fallbacks), artSources: sourcesText(this.art),
+      look: lookText(this.look), artFallbacks: String(this.art.fallbacks), artSources: sourcesText(this.art), views: this.viewsText,
+      ...(this.debug ? { debug: this.debug } : {}),
+      // only with &debug=hitbox: where every enemy is and its hit points (up to 40), and the height of the gun, for the tests
+      ...(this.debug === 'hitbox' ? {
+        enemyAt: this.state.enemies.slice(0, 40).map((enemy) => `${enemy.type}:${Math.round(enemy.x)},${Math.round(enemy.y)}`).join(';'),
+        enemyHp: this.state.enemies.slice(0, 40).map((enemy) => String(enemy.hp)).join(';'), gunLift: this.world.gunLift.toFixed(1),
+        heroRig: this.world.debugHero.rig.toFixed(2), heroFrame: this.world.debugHero.frame,
+      } : {}),
       enemies: String(state.enemies.length), bullets: String(state.bullets.length), updateMs: this.frameMsText,
       // only in a level with an arsenal: the weapon in hand (its id), its slot, whether the player is switching, and the plate of the weapon bar
       ...(state.weaponSlot !== undefined && this.level.arsenal ? {

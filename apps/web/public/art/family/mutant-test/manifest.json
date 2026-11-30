@@ -1,0 +1,282 @@
+{
+  "version": 1,
+  "kind": "family",
+  "id": "mutant-test",
+  "source": "png",
+  "license": "procedural",
+  "author": "",
+  "origin": "apps/web/scripts/make-test-art-side.mjs",
+  "sheet": "sheet.png",
+  "view": "side",
+  "kinds": {
+    "runner": {
+      "frame": {
+        "w": 72,
+        "h": 112
+      },
+      "columns": 5,
+      "offset": {
+        "x": 0,
+        "y": 0
+      },
+      "body": {
+        "height": 100
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.92
+      },
+      "facing": "right",
+      "animations": {
+        "idle": {
+          "frames": [
+            0
+          ],
+          "fps": 1,
+          "loop": true
+        },
+        "move": {
+          "frames": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "fps": 8,
+          "loop": true
+        },
+        "attack": {
+          "frames": [
+            0
+          ],
+          "fps": 1,
+          "loop": false
+        }
+      }
+    },
+    "swarmer": {
+      "frame": {
+        "w": 56,
+        "h": 72
+      },
+      "columns": 1,
+      "offset": {
+        "x": 0,
+        "y": 112
+      },
+      "body": {
+        "height": 64
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.92
+      },
+      "facing": "left",
+      "animations": {
+        "idle": {
+          "frames": [
+            0
+          ],
+          "fps": 1,
+          "loop": true
+        },
+        "move": {
+          "frames": [
+            0
+          ],
+          "fps": 1,
+          "loop": true
+        },
+        "attack": {
+          "frames": [
+            0
+          ],
+          "fps": 1,
+          "loop": false
+        }
+      }
+    },
+    "spitter": {
+      "frame": {
+        "w": 88,
+        "h": 120
+      },
+      "columns": 5,
+      "offset": {
+        "x": 0,
+        "y": 184
+      },
+      "body": {
+        "height": 108
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.92
+      },
+      "facing": "left",
+      "animations": {
+        "idle": {
+          "frames": [
+            0
+          ],
+          "fps": 1,
+          "loop": true
+        },
+        "move": {
+          "frames": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "fps": 8,
+          "loop": true
+        },
+        "attack": {
+          "frames": [
+            0
+          ],
+          "fps": 1,
+          "loop": false
+        }
+      },
+      "muzzle": {
+        "x": 8,
+        "y": 33
+      }
+    },
+    "brute": {
+      "frame": {
+        "w": 128,
+        "h": 168
+      },
+      "columns": 5,
+      "offset": {
+        "x": 0,
+        "y": 304
+      },
+      "body": {
+        "height": 154
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.92
+      },
+      "facing": "right",
+      "animations": {
+        "idle": {
+          "frames": [
+            0
+          ],
+          "fps": 1,
+          "loop": true
+        },
+        "move": {
+          "frames": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "fps": 8,
+          "loop": true
+        },
+        "attack": {
+          "frames": [
+            0
+          ],
+          "fps": 1,
+          "loop": false
+        }
+      }
+    },
+    "gunner": {
+      "frame": {
+        "w": 160,
+        "h": 208
+      },
+      "columns": 1,
+      "offset": {
+        "x": 0,
+        "y": 472
+      },
+      "body": {
+        "height": 192
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.92
+      },
+      "facing": "right",
+      "animations": {
+        "idle": {
+          "frames": [
+            0
+          ],
+          "fps": 1,
+          "loop": true
+        },
+        "move": {
+          "frames": [
+            0
+          ],
+          "fps": 1,
+          "loop": true
+        },
+        "attack": {
+          "frames": [
+            0
+          ],
+          "fps": 1,
+          "loop": false
+        }
+      },
+      "muzzle": {
+        "x": 157,
+        "y": 99
+      }
+    },
+    "crusher": {
+      "frame": {
+        "w": 192,
+        "h": 240
+      },
+      "columns": 1,
+      "offset": {
+        "x": 0,
+        "y": 680
+      },
+      "body": {
+        "height": 220
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.92
+      },
+      "facing": "right",
+      "animations": {
+        "idle": {
+          "frames": [
+            0
+          ],
+          "fps": 1,
+          "loop": true
+        },
+        "move": {
+          "frames": [
+            0
+          ],
+          "fps": 1,
+          "loop": true
+        },
+        "attack": {
+          "frames": [
+            0
+          ],
+          "fps": 1,
+          "loop": false
+        }
+      }
+    }
+  }
+}

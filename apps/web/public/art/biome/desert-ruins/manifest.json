@@ -1,0 +1,70 @@
+{
+    "version":  1,
+    "kind":  "biome",
+    "id":  "desert-ruins",
+    "source":  "png",
+    "license":  "AI-generated (Gemini)",
+    "author":  "Gemini",
+    "origin":  "art-raw/07-desert-tiles.png, 08-desert-props.png",
+    "sheet":  "sheet.png",
+    "view":  "side",
+    "tiles":  {
+                  "count":  1,
+                  "size":  256,
+                  "offset":  {
+                                 "x":  0,
+                                 "y":  0
+                             }
+              },
+    "wall":  {
+                 "x":  0,
+                 "y":  258,
+                 "w":  128,
+                 "h":  128
+             },
+    "props":  [
+                  {
+                      "x":  0,
+                      "y":  388,
+                      "w":  61,
+                      "h":  61,
+                      "anchorY":  0.9
+                  },
+                  {
+                      "x":  63,
+                      "y":  388,
+                      "w":  73,
+                      "h":  61,
+                      "anchorY":  0.85
+                  },
+                  {
+                      "x":  138,
+                      "y":  388,
+                      "w":  75,
+                      "h":  63,
+                      "anchorY":  0.85
+                  },
+                  {
+                      "x":  215,
+                      "y":  388,
+                      "w":  71,
+                      "h":  42,
+                      "anchorY":  0.45
+                  },
+                  {
+                      "x":  288,
+                      "y":  388,
+                      "w":  55,
+                      "h":  56,
+                      "anchorY":  0.85
+                  },
+                  {
+                      "x":  345,
+                      "y":  388,
+                      "w":  75,
+                      "h":  45,
+                      "anchorY":  0.4
+                  }
+              ],
+    "ambient":  "dust"
+}
