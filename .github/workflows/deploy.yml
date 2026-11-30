@@ -1,0 +1,120 @@
+name: Deploy
+
+# main -> verify -> build one release tarball -> S3 -> AWS SSM runs deploy.sh on the EC2 instance.
+# No SSH, no long-lived AWS keys: GitHub proves who it is to AWS with OIDC (see deploy/CICD.md).
+#
+# Repository (or "production" environment) variables, not secrets, none of them is sensitive:
+#   AWS_REGION            e.g. ap-southeast-2
+#   AWS_DEPLOY_ROLE_ARN   role GitHub assumes through OIDC
+#   DEPLOY_BUCKET         S3 bucket that stores releases/ (and optionally backups/)
+#   EC2_INSTANCE_ID       i-0123456789abcdef0
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Never two deploys at once, and never cancel one halfway.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: verify (lint, typecheck, test, build)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  deploy:
+    name: build release and deploy to EC2
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    # Add "Required reviewers" to this environment in GitHub if you want a manual approval before each deploy.
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+
+      - name: Package release
+        id: pack
+        run: |
+          set -euo pipefail
+          id="$(date -u +%Y%m%d-%H%M%S)-${GITHUB_SHA::7}"
+          rm -rf stage release.tar.gz
+          mkdir -p stage/apps/api stage/apps/web stage/packages/contracts
+          # The server runs `npm ci --omit=dev -w @game-creator/api`, so it needs the lockfile and
+          # every workspace package.json, but no source and no dev dependencies.
+          cp package.json package-lock.json stage/
+          cp apps/api/package.json stage/apps/api/
+          cp -r apps/api/dist stage/apps/api/dist
+          cp apps/web/package.json stage/apps/web/
+          cp -r apps/web/dist stage/web
+          cp packages/contracts/package.json stage/packages/contracts/
+          cp -r packages/contracts/dist stage/packages/contracts/dist
+          cp -r deploy stage/deploy
+          echo "$id $GITHUB_SHA" > stage/REVISION
+          tar -czf release.tar.gz -C stage .
+          sha="$(sha256sum release.tar.gz | cut -d' ' -f1)"
+          ls -lh release.tar.gz
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+          echo "sha256=$sha" >> "$GITHUB_OUTPUT"
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Upload release to S3
+        run: aws s3 cp --only-show-errors release.tar.gz "s3://${{ vars.DEPLOY_BUCKET }}/releases/${{ steps.pack.outputs.id }}.tar.gz"
+
+      - name: Run deploy.sh on the instance (SSM)
+        env:
+          RELEASE_ID: ${{ steps.pack.outputs.id }}
+          RELEASE_SHA256: ${{ steps.pack.outputs.sha256 }}
+          BUCKET: ${{ vars.DEPLOY_BUCKET }}
+          INSTANCE_ID: ${{ vars.EC2_INSTANCE_ID }}
+        run: |
+          set -euo pipefail
+          cmd="sudo -u ubuntu -H /opt/gamecreator/bin/deploy.sh s3://${BUCKET}/releases/${RELEASE_ID}.tar.gz ${RELEASE_ID} ${RELEASE_SHA256}"
+          command_id="$(aws ssm send-command \
+            --instance-ids "$INSTANCE_ID" \
+            --document-name AWS-RunShellScript \
+            --comment "deploy ${RELEASE_ID}" \
+            --timeout-seconds 900 \
+            --parameters "$(jq -nc --arg c "$cmd" '{commands: [$c]}')" \
+            --query Command.CommandId --output text)"
+          echo "SSM command: $command_id"
+          for _ in $(seq 1 120); do
+            sleep 5
+            status="$(aws ssm get-command-invocation --command-id "$command_id" --instance-id "$INSTANCE_ID" \
+              --query Status --output text 2>/dev/null || echo Pending)"
+            case "$status" in Success|Failed|TimedOut|Cancelled) break ;; esac
+          done
+          echo "Status: $status"
+          aws ssm get-command-invocation --command-id "$command_id" --instance-id "$INSTANCE_ID" \
+            --query StandardOutputContent --output text || true
+          aws ssm get-command-invocation --command-id "$command_id" --instance-id "$INSTANCE_ID" \
+            --query StandardErrorContent --output text || true
+          [ "$status" = "Success" ]
