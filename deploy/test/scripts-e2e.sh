@@ -65,6 +65,11 @@ check "no web dir moved yet" bash -c '! ls -d /var/www/gamecreator.pre-cicd-* >/
 check "cron file written" test -f /etc/cron.d/gamecreator-backup
 as_ubuntu bash /opt/repo/deploy/bin/bootstrap.sh >/dev/null 2>&1; check "bootstrap is idempotent" test $? -eq 0
 
+echo "== backup BEFORE the first deploy (real order: root creates the lock first) =="
+/opt/gamecreator/bin/backup.sh >/dev/null 2>&1; check "first backup as root works" test $? -eq 0
+check "lock file stays owned by the deploy user, not root" test "$(stat -c %U /opt/gamecreator/.lock)" = ubuntu
+rm -f /opt/gamecreator/backups/*
+
 echo "== deploy 1 (from S3, with sha256) =="
 as_ubuntu /opt/gamecreator/bin/deploy.sh s3://bkt/releases/r1.tar.gz r1 "$SHA" 2>&1 | tail -n 12
 check "current -> r1" test "$(readlink -f /opt/gamecreator/current)" = /opt/gamecreator/releases/r1
