@@ -75,6 +75,20 @@ set_link() {
 # Full path of the release a link points to, or empty if the link does not exist.
 link_target() { if [[ -L "$GC_ROOT/$1" ]]; then readlink -f "$GC_ROOT/$1"; fi; }
 
+# Makes $GC_WEB_LINK (what Nginx serves) a symlink to $GC_ROOT/current/web. An existing real
+# directory (the pre-CI/CD web build) is renamed to <link>.pre-cicd-<time>, never deleted.
+# Called only once current/web exists, so the site is never left pointing at nothing.
+ensure_web_link() {
+  [[ -d "$GC_ROOT/current/web" ]] || return 1
+  if [[ ! -L "$GC_WEB_LINK" && -e "$GC_WEB_LINK" ]]; then
+    local moved="$GC_WEB_LINK.pre-cicd-$(date -u +%Y%m%d%H%M%S)"
+    sudo mv "$GC_WEB_LINK" "$moved"
+    log "Đã đổi tên thư mục web cũ thành $moved"
+  fi
+  sudo mkdir -p "$(dirname "$GC_WEB_LINK")"
+  sudo ln -sfn "$GC_ROOT/current/web" "$GC_WEB_LINK"
+}
+
 # Recreates the PM2 app from the ecosystem file of the current release.
 # delete+start (not restart) so a changed cwd or env is always picked up.
 # 9>&- : the PM2 daemon outlives this script and must not inherit the lock file descriptor,

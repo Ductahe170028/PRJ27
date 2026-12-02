@@ -29,7 +29,7 @@ Tài liệu này là runbook triển khai GameCreator lên một máy EC2 Ubuntu
 | Node.js 22.23.5, npm 10.9.9, Git 2.43.0, PM2 7.1.2, Nginx 1.24.0 | `[ĐÃ XONG]` |
 | Source tại `/home/ubuntu/PRJ27` | `[ĐÃ XONG]` |
 | `npm ci`, build, `apps/api/.env`, PM2 app (bản cũ, chạy bằng `ubuntu` từ `/home/ubuntu/PRJ27`) | `[ĐÃ XONG]` theo chủ dự án, là bản cũ; `[XÁC MINH]` chi tiết bằng lệnh ở CICD.md mục 2 |
-| Thư mục `/var/www/gamecreator` | `[XÁC MINH]`; `bootstrap.sh` của CICD.md đổi nó thành symlink và giữ lại bản cũ |
+| Thư mục `/var/www/gamecreator` | `[XÁC MINH]`; lần deploy đầu tiên của CICD.md đổi nó thành symlink và giữ lại bản cũ |
 | `apache2-utils` (htpasswd), `certbot`, file `/etc/nginx/.htpasswd-gamecreator` | `[XÁC MINH]`, coi như `[CHƯA]` |
 | Tên miền, chứng chỉ TLS, site Nginx của GameCreator | `[CHƯA]` / `[CẦN DOMAIN]` (chưa có thông tin về domain) |
 | Security Group đúng quy tắc ở mục J | `[XÁC MINH]` |

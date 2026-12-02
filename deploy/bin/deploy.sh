@@ -32,8 +32,6 @@ main() {
   acquire_lock
 
   [[ -f "$GC_ROOT/shared/api.env" ]] || die "Chưa có $GC_ROOT/shared/api.env. Chạy bootstrap.sh trước (xem deploy/CICD.md)."
-  [[ -L "$GC_WEB_LINK" ]] || die "$GC_WEB_LINK chưa là symlink tới current/web. Chạy bootstrap.sh trước."
-
   local release="$GC_ROOT/releases/$id"
   staging="$GC_ROOT/releases/.staging-$id"
   [[ ! -e "$release" ]] || die "Release $id đã tồn tại."
@@ -92,6 +90,8 @@ main() {
     fi
     die "Deploy $id thất bại."
   fi
+  # Only now (the new API is healthy) does Nginx's web directory start following current/web.
+  ensure_web_link || die "Release $id không có thư mục web."
   if [[ -n "$old" && -d "$old" && "$old" != "$release" ]]; then set_link previous "$old"; fi
 
   # 5. Keep the newest N releases plus current and previous.

@@ -60,8 +60,8 @@ echo "== bootstrap =="
 as_ubuntu bash /opt/repo/deploy/bin/bootstrap.sh --env-from /home/ubuntu/PRJ27/apps/api/.env 2>&1 | tail -n 8
 check "scripts installed" test -x /opt/gamecreator/bin/deploy.sh
 check "api.env copied with mode 600" test "$(stat -c %a /opt/gamecreator/shared/api.env)" = 600
-check "old web dir kept under new name" bash -c 'ls -d /var/www/gamecreator.pre-cicd-* >/dev/null'
-check "web link is a symlink" test -L /var/www/gamecreator
+check "web dir untouched by bootstrap: old site keeps working before the first deploy" bash -c 'test ! -L /var/www/gamecreator && grep -qx old /var/www/gamecreator/index.html'
+check "no web dir moved yet" bash -c '! ls -d /var/www/gamecreator.pre-cicd-* >/dev/null 2>&1'
 check "cron file written" test -f /etc/cron.d/gamecreator-backup
 as_ubuntu bash /opt/repo/deploy/bin/bootstrap.sh >/dev/null 2>&1; check "bootstrap is idempotent" test $? -eq 0
 
@@ -69,6 +69,8 @@ echo "== deploy 1 (from S3, with sha256) =="
 as_ubuntu /opt/gamecreator/bin/deploy.sh s3://bkt/releases/r1.tar.gz r1 "$SHA" 2>&1 | tail -n 12
 check "current -> r1" test "$(readlink -f /opt/gamecreator/current)" = /opt/gamecreator/releases/r1
 check "api answers health on 3001" bash -c 'curl -fsS http://127.0.0.1:3001/api/health | grep -q "\"status\":\"ok\""'
+check "old web dir kept under new name after the first deploy" bash -c 'ls -d /var/www/gamecreator.pre-cicd-* >/dev/null'
+check "web link is a symlink after the first deploy" test -L /var/www/gamecreator
 check "web is served through the link" test -f /var/www/gamecreator/index.html
 check "web link serves the new build (not the old placeholder)" bash -c '! grep -qx old /var/www/gamecreator/index.html'
 check "api.env reachable from the release" test -r /opt/gamecreator/releases/r1/apps/api/.env

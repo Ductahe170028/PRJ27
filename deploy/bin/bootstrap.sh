@@ -9,8 +9,9 @@
 #   2. creates /opt/gamecreator/{bin,releases,shared} owned by ubuntu
 #   3. copies the scripts of this checkout to /opt/gamecreator/bin
 #   4. creates shared/api.env: copied from --env-from, else from apps/api/.env.example (you must fill it)
-#   5. makes /var/www/gamecreator a symlink to /opt/gamecreator/current/web (an existing real
-#      directory is renamed to /var/www/gamecreator.pre-cicd-<time>, not deleted)
+#   5. leaves /var/www/gamecreator untouched until a release exists; deploy.sh then turns it into a
+#      symlink to /opt/gamecreator/current/web (the old real directory is renamed to
+#      /var/www/gamecreator.pre-cicd-<time>, not deleted)
 #   6. installs a daily backup in /etc/cron.d/gamecreator-backup (03:17 UTC)
 set -euo pipefail
 here="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
@@ -49,17 +50,13 @@ main() {
     log "Đã tạo $GC_ROOT/shared/api.env từ mẫu. PHẢI điền GEMINI_API_KEY/GROQ_API_KEY: nano $GC_ROOT/shared/api.env"
   fi
 
-  if [[ -L "$GC_WEB_LINK" ]]; then
-    log "$GC_WEB_LINK đã là symlink."
+  # The web directory is switched to a symlink by deploy.sh once the first release is healthy, so the
+  # site that is online now keeps working in between. Only re-point it here if a release already exists.
+  if ensure_web_link; then
+    log "$GC_WEB_LINK -> $GC_ROOT/current/web"
   else
-    if [[ -e "$GC_WEB_LINK" ]]; then
-      local moved="$GC_WEB_LINK.pre-cicd-$(date -u +%Y%m%d%H%M%S)"
-      sudo mv "$GC_WEB_LINK" "$moved"; log "Đã đổi tên thư mục web cũ thành $moved"
-    fi
-    sudo mkdir -p "$(dirname "$GC_WEB_LINK")"
+    log "Giữ nguyên $GC_WEB_LINK (web đang chạy). deploy.sh sẽ chuyển nó thành symlink ở lần deploy đầu tiên."
   fi
-  sudo ln -sfn "$GC_ROOT/current/web" "$GC_WEB_LINK"
-  log "$GC_WEB_LINK -> $GC_ROOT/current/web (trỏ vào chỗ trống tới khi có deploy đầu tiên)"
 
   printf '17 3 * * * root GC_ROOT=%s GC_USER=%s %s/bin/backup.sh >> /var/log/gamecreator-backup.log 2>&1\n' \
     "$GC_ROOT" "$GC_USER" "$GC_ROOT" | sudo tee /etc/cron.d/gamecreator-backup >/dev/null

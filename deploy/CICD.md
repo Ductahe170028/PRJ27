@@ -6,7 +6,7 @@ Tài liệu này đi từng bước. Bạn không cần nhớ trạng thái cũ 
 
 | Thành phần | Đã kiểm chứng thế nào |
 | --- | --- |
-| `deploy/bin/*.sh` (bootstrap, deploy, rollback, backup, restore) | Chạy thật trong Linux (Debian + pm2 + user `ubuntu` + symlink + flock) bằng `deploy/test/scripts-e2e.sh`: 54/54 kiểm tra đạt, gồm cả đường lỗi và tự rollback. AWS được thay bằng stub |
+| `deploy/bin/*.sh` (bootstrap, deploy, rollback, backup, restore) | Chạy thật trong Linux (Debian + pm2 + user `ubuntu` + symlink + flock) bằng `deploy/test/scripts-e2e.sh`: 56/56 kiểm tra đạt, gồm cả đường lỗi và tự rollback. AWS được thay bằng stub |
 | `.github/workflows/*.yml`, chính sách IAM bên dưới | **Chưa chạy** (không có quyền vào AWS/GitHub của bạn). Phải thử ở bước 5 và 6 |
 | Bản chạy trên EC2 thật | **Chưa**. Bước 4 đến 6 chính là lần chạy đầu tiên |
 
@@ -147,7 +147,7 @@ git fetch origin && git switch ci-cd                # lấy deploy/bin từ nhá
 bash deploy/bin/bootstrap.sh --env-from /home/ubuntu/PRJ27/apps/api/.env
 ```
 
-`bootstrap.sh` an toàn khi chạy lại, không xóa gì: tạo `/opt/gamecreator`, chép khóa API từ `.env` cũ sang `shared/api.env` (quyền 600, không in ra), đổi tên thư mục `/var/www/gamecreator` cũ thành `/var/www/gamecreator.pre-cicd-<giờ>` rồi tạo symlink, và đặt backup hằng ngày. Kiểm tra:
+`bootstrap.sh` an toàn khi chạy lại, không xóa gì: tạo `/opt/gamecreator`, chép khóa API từ `.env` cũ sang `shared/api.env` (quyền 600, không in ra), và đặt backup hằng ngày. Nó **không đụng** vào `/var/www/gamecreator`: web đang chạy vẫn phục vụ bình thường. Chỉ khi deploy đầu tiên chạy xong và API mới đã qua health check, `deploy.sh` mới đổi tên thư mục web cũ thành `/var/www/gamecreator.pre-cicd-<giờ>` (giữ lại, không xóa) và tạo symlink tới `current/web`. Kiểm tra:
 
 ```bash
 ls -ld /opt/gamecreator/shared/api.env /var/www/gamecreator /etc/cron.d/gamecreator-backup
@@ -276,7 +276,7 @@ Nếu còn EBS snapshot thì dùng nó (tạo AMI từ snapshot, chạy instance
 | Actions: `AccessDenied` ở `s3 cp` hoặc `ssm send-command` | Policy của user thiếu quyền, hoặc sai bucket / region / instance id | Đối chiếu policy ở 3.3 với biến `DEPLOY_BUCKET`, `AWS_REGION`, `EC2_INSTANCE_ID` |
 | `InvalidInstanceId` hoặc instance không Online trong Fleet Manager | EC2 chưa gắn role (3.2), SSM agent chưa chạy, hoặc không có đường ra 443 | `sudo snap restart amazon-ssm-agent`, đợi vài phút; kiểm tra Security Group outbound |
 | `AccessDeniedException ... ssm:SendCommand` | Policy ở 3.3 sai Region, account hoặc instance id | So lại ba giá trị trong ARN |
-| `Chưa có .../shared/api.env` hoặc `chưa là symlink` | Chưa chạy `bootstrap.sh` | Mục 4.1 |
+| `Chưa có .../shared/api.env` | Chưa chạy `bootstrap.sh` | Mục 4.2 |
 | `Đang có một lần deploy/rollback khác chạy` | Lần deploy trước còn chạy | Chờ; kiểm tra `ps aux \| grep deploy.sh` |
 | `Bản mới không khởi động được. Production chưa bị đổi.` | Release lỗi, hoặc `api.env` có giá trị sai (ví dụ `AI_*` ngoài khoảng) | Đọc 20 dòng log in ngay trên đó; sửa rồi push lại. Bản cũ vẫn đang chạy |
 | `Bản mới không qua health check. Đang quay về bản cũ.` | Qua được thử nghiệm nhưng không chạy được với cấu hình PM2 (cổng 3001 bận bởi tiến trình khác?) | `ss -ltnp \| grep 3001`, `pm2 logs gamecreator-api --lines 50 --nostream` |
