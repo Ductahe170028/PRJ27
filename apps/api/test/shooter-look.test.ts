@@ -184,9 +184,12 @@ describe('the ids that pickLook can give all have a pack (and no pack is left wi
     const listed = index.map((entry) => `${entry.kind}/${entry.id}`).sort();
     expect(new Set(listed).size).toBe(listed.length);
     const folders: string[] = [];
-    for (const kind of readdirSync(webRoot)) {
-      if (!statSync(new URL(`${kind}/`, webRoot)).isDirectory()) continue;
-      for (const id of readdirSync(new URL(`${kind}/`, webRoot))) if (statSync(new URL(`${kind}/${id}/`, webRoot)).isDirectory()) folders.push(`${kind}/${id}`);
+    // withFileTypes: `index.json/` (a file with a trailing slash) is ENOTDIR on Linux, fine on Windows.
+    for (const kind of readdirSync(webRoot, { withFileTypes: true })) {
+      if (!kind.isDirectory()) continue;
+      for (const id of readdirSync(new URL(`${kind.name}/`, webRoot), { withFileTypes: true })) {
+        if (id.isDirectory()) folders.push(`${kind.name}/${id.name}`);
+      }
     }
     expect(folders.sort()).toEqual(listed);
     for (const entry of index) {

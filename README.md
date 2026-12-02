@@ -96,12 +96,14 @@ apps/api/                  Máy chủ Express (cổng 3001)
 apps/web/                  React + Phaser (cổng 5173)
   src/App.tsx              trang chính; lib/use-generate.ts và use-health.ts giữ trạng thái
   src/components/          PromptForm, StatusPanel, NoticesList, PreviewPanel, LevelInfoCard, ProviderSettings...
-  src/game/                ShooterScene (đọc phím chuột, vẽ), shooter-draw, runtime (chạy trong iframe)
+  src/game/                ShooterScene (đọc phím chuột, vẽ), render/ (vẽ từng phần), art/ (gói ảnh), shooter-ui, runtime (chạy trong iframe)
   src/lib/                 gọi API, văn bản của màn, lựa chọn provider đã lưu
 packages/contracts/        Zod + lõi mô phỏng, dùng chung cho api và web (cần build: npm run build:contracts)
   src/shooter/             level (schema), sim và các bước của một nhịp, bot, bot "người thường", fixtures (màn viết tay)
 e2e/                       Test trình duyệt
-deploy/                    Mẫu Nginx và hướng dẫn triển khai Ubuntu
+.github/workflows/         CI (pull request), Deploy (main → EC2 qua AWS SSM), Rollback (chạy tay)
+deploy/                    Mẫu Nginx, PM2, script deploy/rollback/backup/restore (bin/), hướng dẫn Ubuntu (README.md)
+                           và CI/CD từng bước (CICD.md)
 docs/                      DIRECTION.md (hướng đi), shooter-calibration.md (số liệu), providers.md
 ```
 
@@ -112,4 +114,4 @@ docs/                      DIRECTION.md (hướng đi), shooter-calibration.md (
 - AI được gọi **một lần**; không thử lại, không đổi nhà cung cấp, không game dự phòng khi lỗi.
 - Danh mục model là danh sách tĩnh đã kiểm chứng (`apps/api/src/providers/model-catalog.ts`); khi nhà cung cấp đổi model hoặc gói miễn phí thì cần cập nhật.
 - Gemini chỉ được kiểm bằng SDK giả (chưa có khóa để thử thật); Groq đã được thử thật. "Test connection" chỉ kiểm khóa và quyền dùng model, không thay thế một lần tạo game thật.
-- Chưa có: lưu/chia sẻ game, tài khoản, chỉnh game bằng lời nhắn, âm thanh, cảm ứng. Hướng đi: [docs/DIRECTION.md](docs/DIRECTION.md). Triển khai lên máy chủ: [deploy/README.md](deploy/README.md).
+- Chưa có: lưu/chia sẻ game, tài khoản, chỉnh game bằng lời nhắn, âm thanh, cảm ứng. Hướng đi: [docs/DIRECTION.md](docs/DIRECTION.md). Triển khai lên máy chủ: [deploy/README.md](deploy/README.md) (Nginx, TLS, bảo mật) và [deploy/CICD.md](deploy/CICD.md) (CI/CD, backup, restore).

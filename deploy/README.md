@@ -2,7 +2,9 @@
 
 Tài liệu này là runbook triển khai GameCreator lên một máy EC2 Ubuntu. Nó được viết từ code trong repository (`package.json`, `.env.example`, `server.ts`, `app.ts`, `deploy/nginx/gamecreator.conf`...) và từ trạng thái máy mà chủ dự án đã cung cấp. Phần nào không có căn cứ thì được đánh dấu rõ, không đoán.
 
-**Tài liệu này không có nghĩa ứng dụng đã được deploy.** Ở thời điểm viết, chưa có bước nào trong runbook được chạy trên EC2. Mọi dòng "Kết quả mong đợi" là mong đợi theo code, không phải kết quả đã đo.
+**Hai cách cập nhật code.** Từ khi có CI/CD (GitHub Actions + AWS SSM), cách **khuyến nghị** là [CICD.md](CICD.md): CI build và kiểm thử, `deploy.sh` cài từng release vào `/opt/gamecreator/releases`, tự rollback khi `/api/health` lỗi; kèm backup và restore. CICD.md thay các mục cập nhật code của file này (C.2, H, L.1, L.3 và việc tự tạo file ecosystem ở G.2). Các mục còn lại (Nginx, TLS, Security Group, kiểm tra K.x, xử lý sự cố) vẫn là runbook chính. Các mục thủ công C.2, H, L.1, L.3 vẫn đúng nếu bạn không dùng CI/CD, nhưng **đừng trộn hai cách** trên cùng một máy: PM2 của CI/CD chạy từ `/opt/gamecreator/current`, không phải `/home/ubuntu/PRJ27`.
+
+**Tài liệu này không có nghĩa mọi bước đã được chạy.** Chủ dự án báo đã deploy một bản cũ lên EC2 (PM2 chạy bằng `ubuntu`, code ở `/home/ubuntu/PRJ27`, chưa có domain). Chưa có bước nào ở đây được chạy lại trên máy đó, và các dòng "Kết quả mong đợi" là mong đợi theo code, không phải kết quả đã đo. Lần đối chiếu gần nhất với code (build, lint, 1387 test, khởi động bản production rút gọn) khớp với các lệnh và đường dẫn trong file này.
 
 ## 0. Cách đọc tài liệu
 
@@ -26,7 +28,8 @@ Tài liệu này là runbook triển khai GameCreator lên một máy EC2 Ubuntu
 | Ubuntu 24.04.5 LTS, m7i-flex.large (2 vCPU, 8 GB), EBS gp3 20 GB, Elastic IP `13.238.144.236` | `[ĐÃ XONG]` |
 | Node.js 22.23.5, npm 10.9.9, Git 2.43.0, PM2 7.1.2, Nginx 1.24.0 | `[ĐÃ XONG]` |
 | Source tại `/home/ubuntu/PRJ27` | `[ĐÃ XONG]` |
-| `npm ci`, build, `apps/api/.env`, PM2 app, thư mục `/var/www/gamecreator` | `[XÁC MINH]` (chưa có thông tin) |
+| `npm ci`, build, `apps/api/.env`, PM2 app (bản cũ, chạy bằng `ubuntu` từ `/home/ubuntu/PRJ27`) | `[ĐÃ XONG]` theo chủ dự án, là bản cũ; `[XÁC MINH]` chi tiết bằng lệnh ở CICD.md mục 2 |
+| Thư mục `/var/www/gamecreator` | `[XÁC MINH]`; lần deploy đầu tiên của CICD.md đổi nó thành symlink và giữ lại bản cũ |
 | `apache2-utils` (htpasswd), `certbot`, file `/etc/nginx/.htpasswd-gamecreator` | `[XÁC MINH]`, coi như `[CHƯA]` |
 | Tên miền, chứng chỉ TLS, site Nginx của GameCreator | `[CHƯA]` / `[CẦN DOMAIN]` (chưa có thông tin về domain) |
 | Security Group đúng quy tắc ở mục J | `[XÁC MINH]` |
@@ -98,7 +101,7 @@ git status --short        # phải rỗng
 git log --oneline -3
 ```
 
-### C.2 Cập nhật source khi có bản mới
+### C.2 Cập nhật source khi có bản mới (thủ công; dùng CI/CD thì xem [CICD.md](CICD.md))
 
 ```bash
 cd /home/ubuntu/PRJ27
@@ -123,7 +126,7 @@ Vì sao tại thư mục gốc:
 - `package.json` gốc khai báo `"workspaces": ["apps/*", "packages/*"]`: `apps/api`, `apps/web`, `packages/contracts`. Chỉ có **một** `package-lock.json` ở gốc và một `node_modules` ở gốc. Chạy `npm ci` trong `apps/api` hay `apps/web` sẽ không đúng.
 - `@game-creator/contracts` là workspace nội bộ. `npm ci` liên kết nó vào `node_modules/@game-creator/`. Package này xuất ra `dist/` (xem `exports` trong `packages/contracts/package.json`), nên **phải build contracts trước** khi API hoặc web chạy/typecheck. Script `npm run build` ở gốc đã làm đúng thứ tự.
 - `npm ci` xóa `node_modules` rồi cài đúng theo lockfile và **báo lỗi** nếu `package.json` và lockfile lệch nhau. Không dùng `npm install` trên máy chủ (nó có thể sửa lockfile). Nếu `npm ci` lỗi vì lệch lockfile, dừng lại và sửa ở máy phát triển, không tạo lockfile mới trên EC2.
-- Không dùng `--omit=dev`: bước build cần `typescript`, `vite`, `@vitejs/plugin-react`... Riêng `typescript` còn là dependency chạy thật của backend.
+- Không dùng `--omit=dev` khi **build**: bước build cần `typescript`, `vite`, `@vitejs/plugin-react`... Backend chạy thật chỉ cần các dependency thường (`express`, `zod`, `@google/genai`, `groq-sdk`, `dotenv`, `cors`): `typescript` không còn là dependency chạy thật sau khi chế độ Advanced bị xóa. Vì vậy `deploy.sh` của CICD.md cài bằng `npm ci --omit=dev --workspace=@game-creator/api` trên server (đã kiểm chứng: khởi động và trả `/api/health`).
 
 Không có bước nào trong runbook yêu cầu `sudo npm`, và **không chạy `npm run build` bằng root**: nó tạo `dist/` thuộc root, các lần build sau của `ubuntu` sẽ lỗi quyền.
 
@@ -742,7 +745,7 @@ pm2 monit                                        # q để thoát. gamecreator: 
 
 ## L. Maintenance và Troubleshooting
 
-### L.1 Cập nhật và build lại
+### L.1 Cập nhật và build lại (thủ công; dùng CI/CD thì xem [CICD.md](CICD.md))
 
 Phần `git`/`npm` luôn chạy trong bản làm việc `/home/ubuntu/PRJ27` bằng `ubuntu`. **Restart thì theo user đang chạy backend** (xem "Hai daemon PM2 tách biệt" ở G.1b): `pm2` trần là daemon của `ubuntu`.
 
@@ -775,7 +778,7 @@ sudo -u gamecreator -H pm2 restart gamecreator-api           # daemon của game
 
 Backend của `gamecreator` chạy từ `/opt/gamecreator/app`, nên thiếu bước sao chép này thì nó tiếp tục chạy bản cũ.
 
-### L.3 Rollback
+### L.3 Rollback (thủ công; với CI/CD dùng `rollback.sh`, xem [CICD.md](CICD.md) mục 6)
 
 `pm2 restart` trần nói chuyện với daemon của `ubuntu`. Dùng `gamecreator` thì thay bằng `sudo -u gamecreator -H pm2 restart gamecreator-api` và **sao chép lại `/opt/gamecreator/app`** (các lệnh `tar`/`chown`/`ln` ở L.1), vì process của `gamecreator` chạy từ đó chứ không chạy từ `/home/ubuntu/PRJ27`:
 

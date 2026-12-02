@@ -1,0 +1,2 @@
+# Shell scripts run on Ubuntu: CRLF line endings would break them ("bash\r: not found").
+*.sh text eol=lf
