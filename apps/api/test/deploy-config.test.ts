@@ -151,13 +151,15 @@ describe('CI/CD files', () => {
     expect(deployWorkflow).toMatch(/group: deploy-production\s*\n\s*cancel-in-progress: false/);
   });
 
-  it('gates the deploy on verification and authenticates to AWS with OIDC, not stored keys', () => {
+  it('gates the deploy on verification and takes AWS keys only from environment secrets', () => {
     expect(deployWorkflow).toMatch(/deploy:\s*\n\s*name: [^\n]+\n\s*needs: verify/);
-    expect(deployWorkflow).toContain('id-token: write');
-    expect(deployWorkflow).toContain('role-to-assume');
-    expect(read('.github/workflows/rollback.yml')).toContain('role-to-assume');
-    for (const file of ['deploy.yml', 'rollback.yml', 'ci.yml']) {
-      expect(read(`.github/workflows/${file}`), file).not.toMatch(/aws-access-key-id|AWS_SECRET_ACCESS_KEY|AWS_ACCESS_KEY_ID/i);
+    for (const file of ['deploy.yml', 'rollback.yml']) {
+      const text = read(`.github/workflows/${file}`);
+      expect(text, file).toContain('aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}');
+      expect(text, file).toContain('aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}');
+      expect(text, file).toContain('environment: production');
+      // No literal key anywhere: an access key id is AKIA/ASIA + 16 characters.
+      expect(text, file).not.toMatch(/\b(AKIA|ASIA)[A-Z0-9]{16}\b/);
     }
   });
 

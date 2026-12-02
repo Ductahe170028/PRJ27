@@ -1,11 +1,13 @@
 name: Deploy
 
 # main -> verify -> build one release tarball -> S3 -> AWS SSM runs deploy.sh on the EC2 instance.
-# No SSH, no long-lived AWS keys: GitHub proves who it is to AWS with OIDC (see deploy/CICD.md).
+# No SSH. GitHub signs in to AWS with the access key of a dedicated, minimal IAM user
+# (this AWS account is on the free plan, which cannot create the OIDC provider). See deploy/CICD.md.
 #
-# Repository (or "production" environment) variables, not secrets, none of them is sensitive:
+# "production" environment SECRETS (sensitive):
+#   AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY    access key of the IAM user gamecreator-github-deploy
+# "production" environment VARIABLES (not sensitive):
 #   AWS_REGION            e.g. ap-southeast-2
-#   AWS_DEPLOY_ROLE_ARN   role GitHub assumes through OIDC
 #   DEPLOY_BUCKET         S3 bucket that stores releases/ (and optionally backups/)
 #   EC2_INSTANCE_ID       i-0123456789abcdef0
 on:
@@ -47,7 +49,6 @@ jobs:
     environment: production
     permissions:
       contents: read
-      id-token: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -83,7 +84,8 @@ jobs:
 
       - uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ${{ vars.AWS_REGION }}
 
       - name: Upload release to S3

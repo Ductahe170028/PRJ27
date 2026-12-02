@@ -39,7 +39,7 @@ Trên EC2:
 /var/www/gamecreator -> /opt/gamecreator/current/web      Nginx phục vụ thư mục này
 ```
 
-Vì sao SSM chứ không SSH: README yêu cầu cổng 22 chỉ mở cho IP admin, nên máy chạy của GitHub không SSH vào được. SSM đi **ra** từ EC2 qua HTTPS (443 outbound), không cần mở cổng vào nào, và GitHub dùng quyền tạm thời (OIDC) thay vì khóa AWS lưu lâu dài.
+Vì sao SSM chứ không SSH: README yêu cầu cổng 22 chỉ mở cho IP admin, nên máy chạy của GitHub không SSH vào được. SSM đi **ra** từ EC2 qua HTTPS (443 outbound), không cần mở cổng vào nào, và GitHub đăng nhập AWS bằng access key của một IAM user riêng chỉ có quyền tối thiểu (tài khoản gói free không tạo được OIDC; có OIDC thì nên dùng thay cho khóa lâu dài).
 
 > **Bảo mật quan trọng:** ai đẩy được code lên `main` là chạy được lệnh trên server (quyền `ubuntu`, có sudo). Vì vậy: bật bảo vệ nhánh `main` (bắt buộc Pull Request), và giới hạn environment `production` chỉ cho nhánh `main` (bước 4).
 
@@ -97,29 +97,12 @@ sudo snap services amazon-ssm-agent                 # active
 
 Trong Console: Systems Manager → Fleet Manager → Managed nodes: instance phải hiện **Online** (có thể mất vài phút). Chưa Online thì xem mục 9. Instance cần đường ra Internet (cổng 443) để SSM hoạt động.
 
-### 3.3 Cho GitHub quyền deploy (OIDC)
+### 3.3 Cho GitHub quyền deploy (IAM user riêng + access key)
 
-1. IAM → Identity providers → Add provider → **OpenID Connect**: Provider URL `https://token.actions.githubusercontent.com`, Audience `sts.amazonaws.com`. (Chỉ làm một lần cho mỗi tài khoản AWS; nếu đã có thì bỏ qua.)
-2. IAM → Roles → Create role → Web identity → chọn provider trên, audience `sts.amazonaws.com`. Sau khi tạo, sửa **Trust policy** thành (thay `ACCOUNT`; `OWNER/REPO` là `Ductahe170028/PRJ27` theo `git remote`, sửa nếu repo chuyển chỗ):
+Tài khoản AWS gói free không tạo được OIDC provider (console đòi nâng cấp tài khoản), nên GitHub đăng nhập bằng access key của một IAM user **chỉ dùng cho việc này** và chỉ có quyền tối thiểu. Nếu sau này tài khoản có OIDC, nên chuyển sang role + OIDC để khỏi giữ khóa lâu dài.
 
-```json
-{
-  "Version": "2012-10-17",
-  "Statement": [{
-    "Effect": "Allow",
-    "Principal": { "Federated": "arn:aws:iam::ACCOUNT:oidc-provider/token.actions.githubusercontent.com" },
-    "Action": "sts:AssumeRoleWithWebIdentity",
-    "Condition": {
-      "StringEquals": {
-        "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
-        "token.actions.githubusercontent.com:sub": "repo:OWNER/REPO:environment:production"
-      }
-    }
-  }]
-}
-```
-
-3. Thêm inline policy cho role đó (chỉ đủ để upload release và gọi SSM tới đúng một instance):
+1. IAM → Users → Create user, tên `gamecreator-github-deploy`. **Không** bật quyền đăng nhập Console. Ở bước quyền chọn *Attach policies directly* rồi bỏ qua (không gắn gì), tạo user xong thì mở user đó.
+2. Tab **Permissions** → Add permissions → Create inline policy → JSON, dán policy này (chỉ đủ để upload release và gọi SSM tới đúng một instance), đặt tên `gamecreator-deploy`:
 
 ```json
 {
@@ -134,7 +117,7 @@ Trong Console: Systems Manager → Fleet Manager → Managed nodes: instance ph�
 }
 ```
 
-Đặt tên role, ví dụ `gamecreator-github-deploy`, và ghi lại **ARN** của nó.
+3. Tab **Security credentials** → Create access key → use case *Application running outside AWS* → tạo. Console chỉ hiện **Secret access key một lần duy nhất**: dán thẳng vào GitHub Secrets (mục 4.3) rồi đóng trang. Không gửi khóa cho ai, không lưu vào chat, file hay repo. Nếu lộ hoặc nghi ngờ: IAM → user → access key → Deactivate rồi Delete, tạo khóa mới.
 
 ## 4. Đưa code lên GitHub, cài trên EC2, cấu hình GitHub
 
@@ -183,12 +166,18 @@ aws s3 ls s3://BUCKET/backups/
 Trong repo trên GitHub:
 
 1. **Settings → Environments → New environment** tên đúng `production`. Nên bật *Deployment branches and tags* chỉ cho `main`. Tùy chọn: *Required reviewers* (bạn tự duyệt mỗi lần deploy).
-2. Trong environment đó, thêm **Environment variables** (không phải secrets; không giá trị nào nhạy cảm):
+2. Trong environment đó, thêm hai **Environment secrets** (nhạy cảm, GitHub che giá trị trong log):
+
+| Tên | Giá trị |
+| --- | --- |
+| `AWS_ACCESS_KEY_ID` | Access key ID của user `gamecreator-github-deploy` (3.3) |
+| `AWS_SECRET_ACCESS_KEY` | Secret access key của user đó |
+
+Rồi thêm **Environment variables** (không nhạy cảm):
 
 | Tên | Giá trị |
 | --- | --- |
 | `AWS_REGION` | Region của instance, ví dụ `ap-southeast-2` |
-| `AWS_DEPLOY_ROLE_ARN` | ARN role ở 3.3, dạng `arn:aws:iam::ACCOUNT:role/gamecreator-github-deploy` |
 | `DEPLOY_BUCKET` | Tên bucket ở 3.1 |
 | `EC2_INSTANCE_ID` | `i-...` (EC2 → Instances) |
 
@@ -283,7 +272,8 @@ Nếu còn EBS snapshot thì dùng nó (tạo AMI từ snapshot, chạy instance
 
 | Triệu chứng | Nguyên nhân thường gặp | Cách xử lý |
 | --- | --- | --- |
-| Actions: `Not authorized to perform sts:AssumeRoleWithWebIdentity` | `sub` trong Trust policy không khớp, hoặc job không dùng environment `production`, hoặc sai tên repo | Kiểm tra `repo:OWNER/REPO:environment:production`; biến `AWS_DEPLOY_ROLE_ARN` |
+| Actions: `Credentials could not be loaded` hoặc `InvalidClientTokenId` / `SignatureDoesNotMatch` | Thiếu hoặc sai secret `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY`, secret đặt ở repo thay vì environment `production`, hoặc khóa đã bị Deactivate | Settings → Environments → `production` → kiểm tra hai secret; nếu nghi sai thì tạo khóa mới (3.3) |
+| Actions: `AccessDenied` ở `s3 cp` hoặc `ssm send-command` | Policy của user thiếu quyền, hoặc sai bucket / region / instance id | Đối chiếu policy ở 3.3 với biến `DEPLOY_BUCKET`, `AWS_REGION`, `EC2_INSTANCE_ID` |
 | `InvalidInstanceId` hoặc instance không Online trong Fleet Manager | EC2 chưa gắn role (3.2), SSM agent chưa chạy, hoặc không có đường ra 443 | `sudo snap restart amazon-ssm-agent`, đợi vài phút; kiểm tra Security Group outbound |
 | `AccessDeniedException ... ssm:SendCommand` | Policy ở 3.3 sai Region, account hoặc instance id | So lại ba giá trị trong ARN |
 | `Chưa có .../shared/api.env` hoặc `chưa là symlink` | Chưa chạy `bootstrap.sh` | Mục 4.1 |
