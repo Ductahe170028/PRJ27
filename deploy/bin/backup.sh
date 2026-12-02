@@ -80,7 +80,10 @@ main() {
 # Same lock as deploy so a backup never reads api.env in the middle of a restore/deploy.
 acquire_lock_for_backup() {
   mkdir -p "$GC_ROOT"
-  exec 9>"$GC_ROOT/.lock"
+  # backup runs as root, deploy as $GC_USER. Whoever creates the lock file must not lock the other
+  # out, so: create it owned by $GC_USER if missing, and open it read-only (flock needs no write access).
+  [[ -e "$GC_ROOT/.lock" ]] || install -o "$GC_USER" -g "$GC_USER" -m 644 /dev/null "$GC_ROOT/.lock"
+  exec 9<"$GC_ROOT/.lock"
   flock -w 120 9 || die "Không lấy được khóa (deploy đang chạy quá lâu?)."
 }
 
